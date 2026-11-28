@@ -1,0 +1,18 @@
+# Render Blueprint for Grid Party (online mode).
+# Render keeps one Node process running with WebSockets, which the game needs.
+# RENDER_EXTERNAL_URL is set by Render automatically, so the QR code points to the public HTTPS address.
+services:
+  - type: web
+    name: grid-party
+    runtime: node
+    rootDir: grid-party
+    plan: free
+    numInstances: 1 # the race lives in memory: keep a single instance
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/info
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST_KEY
+        generateValue: true # open https://<your-app>.onrender.com/host?key=<HOST_KEY>

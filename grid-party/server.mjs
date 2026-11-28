@@ -14,8 +14,14 @@ const hostToken=crypto.randomBytes(32).toString('hex'),room=crypto.randomBytes(3
 const resumes=new Map(),playersSockets=new Map(),qrCache=new Map();
 let history=[];try{history=JSON.parse(await readFile(path.join(ROOT,'data/races.json'),'utf8')).slice(-30);}catch{}
 const localIPs=()=>{try{return Object.values(os.networkInterfaces()).flat().filter(n=>n.family==='IPv4'&&!n.internal).map(n=>n.address);}catch{return [];}};
-const bases=()=>localIPs().map(ip=>`http://${ip}:${port}`);
-const info=()=>({room,port,urls:bases(),maxPlayers:MAX_PLAYERS,records:history,preview});
+// Online mode: when the game runs on a public host (Render, Railway, Fly…), phones join through the public HTTPS address instead of a LAN IP.
+const publicUrl=(process.env.PUBLIC_URL||process.env.RENDER_EXTERNAL_URL||(process.env.RAILWAY_PUBLIC_DOMAIN&&`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`)||(process.env.FLY_APP_NAME&&`https://${process.env.FLY_APP_NAME}.fly.dev`)||'').replace(/\/+$/,'');
+const online=Boolean(publicUrl);
+// The host panel is protected by a key in online mode. Set HOST_KEY yourself, or one is generated and printed in the server logs.
+const hostKey=process.env.HOST_KEY||(online?crypto.randomBytes(9).toString('base64url'):'');
+const validHostKey=key=>{if(!hostKey||typeof key!=='string')return false;const a=Buffer.from(key),b=Buffer.from(hostKey);return a.length===b.length&&crypto.timingSafeEqual(a,b);};
+const bases=()=>online?[publicUrl]:localIPs().map(ip=>`http://${ip}:${port}`);
+const info=()=>({room,port,urls:bases(),maxPlayers:MAX_PLAYERS,records:history,preview,online});
 const isLocal=req=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 const sameOrigin=req=>!req.headers.origin||req.headers.origin===`http://${req.headers.host}`||req.headers.origin===`https://${req.headers.host}`;
 const send=(res,status,data,type='application/json')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(type==='application/json'?JSON.stringify(data):data);};
@@ -30,6 +36,8 @@ const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://localhost');
     if(url.pathname==='/api/info')return send(res,200,info());
     if(url.pathname==='/api/host'){
+      if(req.method==='POST'&&validHostKey(req.headers['x-host-key']))return send(res,200,{hostToken});
+      if(online)return send(res,403,{error:'Open the host link that includes your host key.'});
       if(req.method!=='POST'||(!isLocal(req)&&!preview))return send(res,403,{error:'Open the host screen on the laptop at http://localhost:'+port});
       const host=req.headers.host?.split(':')[0];
       if(!preview&&!['localhost','127.0.0.1','['].includes(host)&&!localIPs().includes(host))return send(res,403,{error:'Use localhost to open the host screen.'});
@@ -66,7 +74,10 @@ io.on('connection',socket=>{
     let id=resumes.get(data.resumeToken),token=data.resumeToken,p=id&&game.players.get(id);
     if(!p){
       if(socket.data.playerId&&game.players.has(socket.data.playerId))throw Error('This device has already joined.');
-      id=crypto.randomUUID();p=game.addPlayer({id,name:typeof data.name==='string'?data.name:'Driver'});token=crypto.randomBytes(24).toString('hex');resumes.set(token,id);
+      const name=(typeof data.name==='string'?data.name:'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,18);
+      if(!name)throw Error('Enter your name to join the race.');
+      if([...game.players.values()].some(o=>o.name.toLowerCase()===name.toLowerCase()))throw Error(`“${name}” is already on the grid. Pick another name.`);
+      id=crypto.randomUUID();p=game.addPlayer({id,name});token=crypto.randomBytes(24).toString('hex');resumes.set(token,id);
     }
     const previous=playersSockets.get(id);socket.data.playerId=id;playersSockets.set(id,socket.id);p.connected=true;
     if(previous&&previous!==socket.id){const old=io.sockets.sockets.get(previous);old?.emit('superseded');old?.disconnect(true);}
@@ -109,6 +120,7 @@ let previous=performance.now(),acc=0,tick=0;
 const timer=setInterval(()=>{const now=performance.now();acc+=Math.min(.1,(now-previous)/1000);previous=now;while(acc>=1/60){game.update(1/60);acc-=1/60;}if(++tick%3===0)emitState();},1000/60);
 server.on('error',e=>{console.error(e.code==='EADDRINUSE'?`Port ${port} is already in use. Close the other game or set PORT=3001.`:e.message);process.exit(1);});
 server.listen(port,'0.0.0.0',()=>{
+  if(online){console.log(`\n  GRID PARTY · Online\n\n  Host panel: ${publicUrl}/host?key=${hostKey}\n  TV display: ${publicUrl}/display\n  Phones: ${publicUrl}/play?room=${room}\n  Room code: ${room}\n${process.env.HOST_KEY?'':'\n  No HOST_KEY set, so a new key was generated for this run. Set HOST_KEY to keep the same host link.\n'}`);return;}
   console.log(`\n  GRID PARTY · Local racing\n\n  Host on this laptop: http://localhost:${port}\n  Room code: ${room}\n`);
   for(const base of bases())console.log(`  Phones: ${base}/play?room=${room}\n  Smart TV: ${base}/display\n`);
   console.log('  Keep this window open. All devices must use the same Wi-Fi.\n  Press Ctrl+C to stop.\n');

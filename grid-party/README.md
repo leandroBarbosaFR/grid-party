@@ -18,7 +18,7 @@ You need a Mac, Windows or Linux computer with **Node.js 20 or newer** (Node.js 
 
 3. On the laptop, open **http://localhost:3000**. This is the host control panel.
 4. Click **Setup**. Open the displayed TV address, such as `http://192.168.1.20:3000/display`, in the **smart TV’s browser**. The real address comes from your laptop; do not copy this example.
-5. Connect the iPhones to the **same Wi-Fi**, scan the QR code on the TV with Camera and open the link in Safari. Enter a name and tap **Ready**. On the laptop, click **Start race**.
+5. Connect the iPhones to the **same Wi-Fi**, scan the QR code on the TV with Camera and open the link in Safari. Each driver must enter a name (names are unique and shown above their car on the TV), then tap **Ready**. On the laptop, click **Start race**.
 
 The laptop must remain running and awake throughout the event. Your TV and iPhones cannot run the Node.js game server by themselves. The host controls are available on the laptop; the TV is a separate display.
 
@@ -30,6 +30,21 @@ The laptop must remain running and awake throughout the event. Your TV and iPhon
 - **Windows:** `START-WINDOWS.bat`. If the browser opens before the server is ready, refresh after the terminal shows the game address.
 
 The launchers install missing dependencies on their first run, which requires an internet connection. Later runs work offline. Install Node.js once from [nodejs.org](https://nodejs.org/). Stop the game with **Ctrl+C** in its terminal.
+
+## Play online (iPhones on any network)
+
+Grid Party needs **one Node.js process that stays running with WebSockets**. Vercel, Netlify and other serverless hosts cannot run it: the page loads but stays on “Reconnecting…”, and the QR code shows an internal address. Use a host that runs a normal Node server, such as **Render**, Railway or Fly.io.
+
+**Render (free plan):** in Render, choose **New → Blueprint** and select this repository. `render.yaml` sets everything up. Then:
+
+1. Open **Environment** for the service and copy the generated `HOST_KEY`.
+2. Host panel: `https://<your-app>.onrender.com/host?key=<HOST_KEY>`. The key is saved in that browser and removed from the address bar.
+3. TV: `https://<your-app>.onrender.com/display`
+4. iPhones scan the QR on the TV, **enter their name** and tap Ready. Wi-Fi or mobile data both work, and tilt steering works because the site is HTTPS.
+
+The free plan sleeps after about 15 minutes without visitors; the first visit then takes up to a minute to wake it. Race history is not kept across restarts on the free plan.
+
+**Other hosts:** set `PUBLIC_URL` to the public address (Railway and Fly.io are detected automatically) and `HOST_KEY` to a secret of your choice. Run a single instance: the race lives in memory. If `HOST_KEY` is not set, a key is generated on each start and printed in the logs.
 
 ## What’s included
 
