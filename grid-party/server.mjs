@@ -84,7 +84,6 @@ io.on('connection',socket=>{
     return {playerId:id,resumeToken:token};
   });
   handler('ready',data=>{const p=game.players.get(socket.data.playerId);if(!p)throw Error('Join the grid first.');if(game.phase!=='lobby')throw Error('The race is in progress.');p.ready=data.ready===true;});
-  handler('reset',()=>{if(!game.reset(socket.data.playerId))throw Error('Recovery is available during a race, once every five seconds.');});
   handler('leave',()=>{const id=socket.data.playerId;if(game.phase!=='lobby')throw Error('Leave after the race.');game.removePlayer(id);for(const [token,pid] of resumes)if(pid===id)resumes.delete(token);playersSockets.delete(id);socket.data.playerId=null;});
   socket.on('input',data=>{if(data&&typeof data==='object'&&playersSockets.get(socket.data.playerId)===socket.id)game.input(socket.data.playerId,data);});
   socket.on('ping-check',(_,ack)=>{if(typeof ack==='function')ack();});

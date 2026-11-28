@@ -48,13 +48,16 @@ The free plan sleeps after about 15 minutes without visitors; the first visit th
 
 ## What’s included
 
-- Up to **8 concurrent drivers**, including optional bots.
-- **3 original circuits:** Marina Loop, Sunset Dunes and Neon Harbor.
-- **1, 3 or 5 laps**, countdown, live standings, final results and championship points.
-- Automatic acceleration, touch steering, braking, rechargeable boost and on-track boost strips.
-- Portrait and landscape phone controls, multi-touch buttons and recovery after going off track.
+- Up to **8 concurrent drivers**, including optional bots. Every driver enters a name, shown above their car on the TV.
+- An arcade **3D road seen from behind**: the road comes toward the screen with bends, hills and roadside scenery.
+- **Rocks and barriers** on the road. Hitting one slows you down and spins your car.
+- **Knockout format:** the TV camera follows the leader. Fall too far behind and you drop off the bottom of the screen: you’re **out**.
+- **Heat → Final:** everyone races to the finish line (1, 2 or 3 km). Drivers still on screen when the leader crosses the line qualify. If two or more qualify, they race a **final**; first across the line wins. Knocked-out drivers watch on the TV.
+- **3 roads:** Marina Coast (easy), Sunset Dunes (medium, hills) and Neon Harbor (technical, night city).
+- Boost button and green boost pads on the road, live standings, progress bar to the line, championship points.
+- Portrait and landscape phone controls, multi-touch buttons, a danger meter that fills as you fall behind.
 - Host-only start, pause, resume, end race, bot management and player removal.
-- Reconnect to the same car by reopening the same Safari tab. Keep the tab and its browser storage until the event ends.
+- Reconnect to the same car by reopening the same Safari tab.
 - Keyboard test driver and AI drivers, so you can try everything without eight phones.
 - Event naming, multiple network address selection, full-screen mode and optional countdown sounds.
 - The last **30 completed races** saved locally to `data/races.json`.
@@ -65,25 +68,24 @@ The free plan sleeps after about 15 minutes without visitors; the first visit th
 | Action | iPhone | Keyboard test drive |
 | --- | --- | --- |
 | Accelerate | Automatic | Automatic |
-| Steer | Hold LEFT / RIGHT | A / D or left / right arrows |
-| Brake | Hold BRAKE | S or down arrow |
+| Steer around obstacles | Hold LEFT / RIGHT | A / D or left / right arrows |
+| Brake (tight bends) | Hold BRAKE | S or down arrow |
 | Boost | Hold BOOST | Space |
-| Return to track | Recover car | R |
 
-Tap **Test drive** in the host lobby to add a keyboard-controlled car and enough bots for a small race. Click **Start race** once all drivers are ready. Keyboard input only applies while the host tab is focused. You can also add bots without a keyboard driver to watch a race.
+Tap **Test drive** in the host lobby to add a keyboard-controlled car and a few bots. Click **Start race** once all drivers are ready. Keyboard input only applies while the host tab is focused.
 
-Boost works on the road, consumes energy while held, and recharges when released. Green boost strips give extra speed. Recovery costs boost and has a five-second cooldown. Going far off-track automatically returns you after a short delay. Keep the phone’s browser in the foreground; backgrounded or disconnected controllers brake their car.
+Boost consumes energy while held and recharges when released. Green pads on the road give a short burst of speed. Grass is slow, and bends push your car outward, so steer into them. Keep the phone’s browser in the foreground: a backgrounded or disconnected controller stops its car, and it will soon fall off the screen.
 
-**Tilt steering is optional and requires a secure HTTPS origin plus permission on iPhone.** Ordinary local HTTP uses the fully functional touch controls. You do not need HTTPS to play. The optional toggle does not configure HTTPS for you. Safari’s screen wake lock is used where supported; keep screens awake manually if needed.
+**Tilt steering is optional and requires a secure HTTPS origin plus permission on iPhone.**
 
 ## Running an event
 
 1. Try the game with the actual TV, Wi-Fi and two iPhones before guests arrive.
 2. Choose a short one-lap practice, then three-lap races.
 3. Every human driver taps Ready. Bots are always ready.
-4. New players join **between races**. Reconnecting existing players can reclaim their car during a race.
+4. New players join **between rounds**. Reconnecting existing players can reclaim their car during a race. After a heat, the host clicks **Start the final**.
 5. After a race, click **Back to the paddock**. Points accumulate across rounds. Change circuits for the next round.
-6. Finishers score **15, 12, 10, 8, 6, 4, 2, 1** points by position. Non-finishers score zero. The remaining drivers get 30 seconds after the winner; races have a five-minute overall limit.
+6. Points (**15, 12, 10, 8, 6, 4, 2, 1**) are awarded once a round is decided: after the final, or after the heat when only one driver survives or nobody is knocked out. Finalists rank above drivers knocked out in the heat. Races have a five-minute overall limit.
 7. Reset championship points from Setup while in the lobby. This keeps the saved race history.
 
 ## Connection troubleshooting
@@ -112,10 +114,10 @@ The application deliberately has **no build step**. Node.js + Socket.IO host the
 | File | Responsibility |
 | --- | --- |
 | `server.mjs` | HTTP pages, QR generation, host access, room identity and Socket.IO connections |
-| `game.mjs` | Authoritative 60 Hz game simulation, bots, collision response, progress and scoring |
+| `game.mjs` | Authoritative 60 Hz simulation: road physics, obstacles, knock-outs, heat/final format, bots and scoring |
 | `public/app.mjs` | Host, TV and phone interfaces, controls, reconnect and optional audio |
-| `public/render.mjs` | Cached procedural scenery and interpolated car rendering |
-| `public/shared/tracks.mjs` | Track geometry, colours and spatial queries |
+| `public/render.mjs` | Pseudo-3D road renderer (camera behind the leader), scenery, obstacles and cars |
+| `public/shared/tracks.mjs` | Road courses (bends, hills), obstacle and boost-pad placement, shared constants |
 | `public/style.css` | Responsive screen and multi-touch controller layouts |
 | `test/` | Game rules, complete bot races, eight-controller network integration tests |
 
